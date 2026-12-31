@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Bio Quiz — මගේ මැණිකට | Awishka Anuradha Rathnayake</title>
+  <meta name="theme-color" content="#3b1228" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Bio Quiz මැණික" />
+  <style>
+    :root {
+      --bg-1: #2a0d1d;
+      --bg-2: #4a1734;
+      --rose: #ff77a9;
+      --rose-light: #ffb3cf;
+      --blush: #fff0f6;
+      --card: rgba(58, 18, 42, 0.82);
+      --border: rgba(255, 194, 218, 0.34);
+      --ok: #22c55e;
+      --bad: #fb7185;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background: radial-gradient(circle at 20% 10%, #6b224b 0%, #3b1228 52%, #210916 100%);
+      color: var(--blush);
+      font-family: "Noto Sans Sinhala", "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+    }
+
+    #petalsCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app {
+      position: relative;
+      z-index: 2;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: calc(12px + var(--safe-top)) 14px calc(30px + var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.32);
+    }
+
+    .header {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .title-row h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      color: #fff5f9;
+    }
+
+    .credit {
+      font-size: 12px;
+      color: #ffc9de;
+      margin-top: 2px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 194, 218, 0.35);
+      background: rgba(96, 28, 69, 0.85);
+      color: #fff5f9;
+      padding: 9px 12px;
+      min-height: 40px;
+      font-size: 12px;
+      font-weight: 700;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-pink {
+      background: linear-gradient(135deg, #ff6fa5, #ffb3cf);
+      color: #2c071b;
+      border-color: #fff0f6;
+      font-weight: 800;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .stat {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 194, 218, 0.2);
+      border-radius: 14px;
+      padding: 8px 10px;
+    }
+
+    .stat .k {
+      font-size: 11px;
+      color: #ffc2da;
+    }
+
+    .stat .v {
+      font-size: 15px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .units {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+
+    .units::-webkit-scrollbar {
+      display: none;
+    }
+
+    .unit-chip {
+      flex: 0 0 auto;
+      min-height: 36px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffe2ee;
+    }
+
+    .unit-chip.active {
+      background: linear-gradient(135deg, #ff6fa5, #ffb3cf);
+      color: #2c071b;
+      border-color: #fff5f9;
+    }
+
+    .controls-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      font-size: 12px;
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #ffe2ee;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .quiz-box {
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .q-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(255, 111, 165, 0.22);
+      border: 1px solid rgba(255, 194, 218, 0.36);
+      color: #fff0f6;
+    }
+
+    .q-text {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.65;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .opt {
+      width: 100%;
+      min-height: 54px;
+      padding: 13px 15px;
+      border-radius: 18px;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 15px;
+      line-height: 1.45;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 194, 218, 0.28);
+    }
+
+    .opt .letter {
+      flex-shrink: 0;
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      background: rgba(255, 111, 165, 0.28);
+      color: #fff5f9;
+    }
+
+    .opt.right {
+      background: rgba(34, 197, 94, 0.24);
+      border-color: #4ade80;
+      color: #f0fdf4;
+    }
+
+    .opt.right .letter {
+      background: #22c55e;
+      color: #052e16;
+    }
+
+    .opt.wrong {
+      background: rgba(251, 113, 133, 0.26);
+      border-color: #fb7185;
+      color: #fff1f2;
+    }
+
+    .opt.wrong .letter {
+      background: #fb7185;
+      color: #2b0610;
+    }
+
+    .feedback {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding: 16px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 194, 218, 0.45);
+      background: rgba(255, 111, 165, 0.16);
+    }
+
+    .feedback.show {
+      display: flex;
+    }
+
+    .feedback.right-fb {
+      background: linear-gradient(135deg, rgba(255, 111, 165, 0.34), rgba(255, 194, 218, 0.16));
+      border-color: #ffb3cf;
+    }
+
+    .love-banner {
+      font-size: 20px;
+      font-weight: 800;
+      color: #fff5f9;
+      text-align: center;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(255, 111, 165, 0.28);
+      border: 1px dashed #ffe2ee;
+      animation: popIn 0.32s ease;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0.4; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .exp-text {
+      font-size: 14px;
+      line-height: 1.65;
+      color: #fff5f9;
+      margin: 0;
+    }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(20, 5, 13, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-bg.hidden {
+      display: none;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 580px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .note-box {
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(255, 179, 207, 0.14);
+      border: 1px solid rgba(255, 194, 218, 0.3);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    @media (max-width: 540px) {
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .q-text {
+        font-size: 16.5px;
+      }
+      .love-banner {
+        font-size: 17.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="petalsCanvas"></canvas>
+
+  <div class="app">
+    <header class="card header">
+      <div class="title-row">
+        <div>
+          <h1>🌸 Bio Quiz — මගේ මැණිකට</h1>
+          <div class="credit">Game Developer: <strong>Awishka Anuradha Rathnayake</strong></div>
+        </div>
+        <div class="actions">
+          <button id="loveNoteBtn" type="button">💌 මැණිකට</button>
+          <button id="mistakesBtn" type="button">වැරදි (<span id="mistakesCount">0</span>)</button>
+          <button id="resetBtn" type="button">Reset</button>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="k">ලකුණු</div>
+          <div class="v" id="scoreVal">0</div>
+        </div>
+        <div class="stat">
+          <div class="k">Streak</div>
+          <div class="v" id="streakVal">0</div>
+        </div>
+        <div class="stat">
+          <div class="k">හරි ගිය ඒවා</div>
+          <div class="v" id="masteredVal">0/30</div>
+        </div>
+        <div class="stat">
+          <div class="k">ප්‍රශ්නය</div>
+          <div class="v" id="posVal">1/30</div>
+        </div>
+      </div>
+
+      <div id="unitChips" class="units"></div>
+    </header>
+
+    <div class="card controls-strip">
+      <div class="actions">
+        <button id="allModeBtn" class="btn-pink" type="button">සියලුම සිලබස්</button>
+        <button id="mistakesModeBtn" type="button">වැරදි ඒවා පමණි</button>
+      </div>
+      <div class="actions">
+        <label class="toggle-pill">
+          <input id="shuffleChk" type="checkbox" />
+          <span>Shuffle</span>
+        </label>
+        <label class="toggle-pill">
+          <input id="autoChk" type="checkbox" />
+          <span>Auto Next</span>
+        </label>
+      </div>
+    </div>
+
+    <main class="card quiz-box">
+      <div class="q-top">
+        <span id="unitBadge" class="badge">Unit 01</span>
+        <span id="statusBadge" class="badge">MCQ</span>
+      </div>
+
+      <p id="questionText" class="q-text">ප්‍රශ්නය පූරණය වෙමින්...</p>
+      <div id="optionsBox" class="options"></div>
+
+      <div id="feedbackBox" class="feedback">
+        <div id="loveBanner" class="love-banner" style="display:none;">මම ආදරෙයි මගේ මැණිකට 💕</div>
+        <p id="expText" class="exp-text"></p>
+        <button id="nextBtn" class="btn-pink" type="button" style="min-height:48px;font-size:15px;">
+          ඊළඟ ප්‍රශ්නය →
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Love Note Modal -->
+  <div id="loveModal" class="modal-bg hidden" role="dialog" aria-modal="true" aria-labelledby="loveModalTitle">
+    <div class="card modal-panel">
+      <div class="title-row" style="align-items:center;">
+        <h2 id="loveModalTitle" style="margin:0;font-size:19px;">💌 මගේ මැණිකට</h2>
+        <button id="closeLoveModal" type="button">වසන්න</button>
+      </div>
+      <div class="note-box">
+        මගේ මැණික, මේ Bio Quiz එක හැදුවේ ඔයාට පාඩම් කරන්නත්, හැම හරි උත්තරයකින්ම මගේ ආදරේ දැනෙන්නත්.
+        <br /><br />
+        <strong>මම ආදරෙයි මගේ මැණිකට 💕</strong>
+        <br /><br />
+        හැමදාම ඔයා එක්ක ඉන්න — <strong>Awishka Anuradha Rathnayake</strong>.
+      </div>
+    </div>
+  </div>
+
+  <!-- Mistakes Modal -->
+  <div id="mistakesModal" class="modal-bg hidden" role="dialog" aria-modal="true" aria-labelledby="mistakesModalTitle">
+    <div class="card modal-panel">
+      <div class="title-row" style="align-items:center;">
+        <h2 id="mistakesModalTitle" style="margin:0;font-size:19px;">වැරදුණු ප්‍රශ්න</h2>
+        <div class="actions">
+          <button id="practiceMistakesNow" class="btn-pink" type="button">පුහුණු වෙන්න</button>
+          <button id="closeMistakesModal" type="button">වසන්න</button>
+        </div>
+      </div>
+      <div id="mistakesList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'bio_quiz_manika_v1';
+
+      const UNITS = [
+        { id: 'all', name: 'සියල්ල' },
+        { id: 'u01', name: '01. රසායනික හා සෛලීය' },
+        { id: 'u02', name: '02. විවිධත්වය' },
+        { id: 'u03', name: '03. ශාක' },
+        { id: 'u04', name: '04. සත්ත්ව' },
+        { id: 'u05', name: '05. ප්‍රවේණිය' },
+        { id: 'u06', name: '06. පරිසරය' },
+        { id: 'u07', name: '07. ක්ෂුද්‍ර ජීව' },
+        { id: 'u08', name: '08. ජෛව තාක්ෂණය' },
+        { id: 'u09', name: '09. පරිණාමය' },
+        { id: 'u10', name: '10. ප්‍රායෝගික' }
+      ];
+
+      const QUESTIONS = [
+        // Unit 01
+        { id: 'q1', unit: 'u01', label: '01. ජීවයේ රසායනික හා සෛලීය පදනම', q: 'සෛලයක "බලශක්ති මධ්‍යස්ථානය" ලෙස හඳුන්වන්නේ කුමක්ද?', opts: ['මයිටොකොන්ඩ්‍රියාව', 'න්‍යෂ්ටිය', 'රිබොසෝමය', 'රික්තකය'], ans: 0, exp: 'මයිටොකොන්ඩ්‍රියාව සෛලයට අවශ්‍ය ශක්තිය (ATP) හදනවා.' },
+        { id: 'q2', unit: 'u01', label: '01. ජීවයේ රසායනික හා සෛලීය පදනම', q: 'ශාක සෛලවල පමණක් දැකිය හැකි ව්‍යුහය කුමක්ද?', opts: ['සෛල බිත්තිය', 'සෛල පටලය', 'සයිටොප්ලාස්මය', 'DNA'], ans: 0, exp: 'ශාක සෛල වටා ශක්තිමත් සෛල බිත්තියක් තියෙනවා.' },
+        { id: 'q3', unit: 'u01', label: '01. ජීවයේ රසායනික හා සෛලීය පදනම', q: 'ප්‍රෝටීන සෑදීමට උදව් වන කුඩා කොටස කුමක්ද?', opts: ['රිබොසෝමය', 'ලයිසොසෝමය', 'පුටිකාව', 'සෛල යුෂය'], ans: 0, exp: 'රිබොසෝම තමයි ප්‍රෝටීන හදන්නේ.' },
+
+        // Unit 02
+        { id: 'q4', unit: 'u02', label: '02. ජීවීන්ගේ විවිධත්වය', q: 'පුෂ්ප නොහටගන්නා, බීජාණු මගින් හැදෙන ශාක කාණ්ඩය කුමක්ද?', opts: ['පර්ණාංග (Ferns)', 'අඹ ශාක', 'පොල් ශාක', 'වී ශාක'], ans: 0, exp: 'පර්ණාංගවලට මල් හෝ බීජ නැහැ; බීජාණුවලින් හැදෙනවා.' },
+        { id: 'q5', unit: 'u02', label: '02. ජීවීන්ගේ විවිධත්වය', q: 'කොඳු ඇට පෙළක් නැති සත්ත්වයෙක් කවුද?', opts: ['කූඹියා', 'මත්ස්‍යයා', 'ගෙම්බා', 'කුරුල්ලා'], ans: 0, exp: 'කූඹියා අපෘෂ්ඨවංශී සත්ත්වයෙක්.' },
+        { id: 'q6', unit: 'u02', label: '02. ජීවීන්ගේ විවිධත්වය', q: 'පිහාටු තියෙන උණුසුම් රුධිර සතුන් කවුද?', opts: ['පක්ෂීන්', 'උරගයන්', 'උභයජීවීන්', 'මත්ස්‍යයන්'], ans: 0, exp: 'පිහාටු තියෙන්නේ පක්ෂීන්ට පමණයි.' },
+
+        // Unit 03
+        { id: 'q7', unit: 'u03', label: '03. ශාක ආකෘතිය හා ක්‍රියාකාරිත්වය', q: 'ශාක ආහාර හදන ක්‍රියාවලිය කුමක්ද?', opts: ['ප්‍රභාසංස්ලේෂණය', 'වාෂ්පීකරණය', 'ජීර්ණය', 'ප්‍රසාරණය'], ans: 0, exp: 'හිරු එළියෙන් ශාක කොළවලදී ආහාර හදනවා.' },
+        { id: 'q8', unit: 'u03', label: '03. ශාක ආකෘතිය හා ක්‍රියාකාරිත්වය', q: 'මුල්වලින් උරා ගන්නා ජලය ඉහළට ගෙන යන්නේ කුමන පටකයෙන්ද?', opts: ['ශෛලමය (Xylem)', 'ප්ලෝයම', 'මල් පෙති', 'පරාග'], ans: 0, exp: 'ජලය සහ ඛනිජ ඉහළට යන්නේ ශෛලමය හරහා.' },
+        { id: 'q9', unit: 'u03', label: '03. ශාක ආකෘතිය හා ක්‍රියාකාරිත්වය', q: 'ශාක පත්‍රවල ඇති කොළ පැහැති වර්ණකය කුමක්ද?', opts: ['ක්ලෝරොෆිල්', 'හිමොග්ලොබින්', 'මෙලනින්', 'කැරටින්'], ans: 0, exp: 'ක්ලෝරොෆිල් නිසා කොළ කොළ පාටයි.' },
+
+        // Unit 04
+        { id: 'q10', unit: 'u04', label: '04. සත්ත්ව ආකෘතිය හා ක්‍රියාකාරිත්වය', q: 'ශරීරය පුරා රුධිරය පොම්ප කරන අවයවය කුමක්ද?', opts: ['හෘදය', 'වකුගඩුව', 'අක්මාව', 'පෙනහැල්ල'], ans: 0, exp: 'හෘදය රුධිරය මුළු ශරීරයටම පොම්ප කරනවා.' },
+        { id: 'q11', unit: 'u04', label: '04. සත්ත්ව ආකෘතිය හා ක්‍රියාකාරිත්වය', q: 'රුධිරයෙන් අපද්‍රව්‍ය පෙරා මුත්‍රා හදන්නේ කුමක්ද?', opts: ['වකුගඩු', 'ආමාශය', 'හෘදය', 'කන්'], ans: 0, exp: 'වකුගඩු දෙක රුධිරය පිරිසිදු කරනවා.' },
+        { id: 'q12', unit: 'u04', label: '04. සත්ත්ව ආකෘතිය හා ක්‍රියාකාරිත්වය', q: 'ඔක්සිජන් රැගෙන යන රුධිර සෛල වර්ගය කුමක්ද?', opts: ['රතු රුධිර සෛල', 'සුදු රුධිර සෛල', 'පට්ටිකා', 'ස්නායු'], ans: 0, exp: 'රතු රුධිර සෛල ඔක්සිජන් ගෙන යනවා.' },
+
+        // Unit 05
+        { id: 'q13', unit: 'u05', label: '05. ප්‍රවේණිය හා අණුක ජීව විද්‍යාව', q: 'දෙමාපියන්ගෙන් දරුවන්ට ගතිගුණ ගෙන යන අණුව කුමක්ද?', opts: ['DNA', 'ATP', 'CO2', 'H2O'], ans: 0, exp: 'DNA තුළ තමයි අපේ ප්‍රවේණික තොරතුරු තියෙන්නේ.' },
+        { id: 'q14', unit: 'u05', label: '05. ප්‍රවේණිය හා අණුක ජීව විද්‍යාව', q: 'DNA අණුවේ හැඩය කුමක්ද?', opts: ['ද්විත්ව හෙලික්සය (ඇඹරුණු ඉණිමඟක්)', 'සෘජු රේඛාවක්', 'ඝනකයක්', 'ත්‍රිකෝණයක්'], ans: 0, exp: 'DNA ඇඹරුණු ඉණිමඟක් වගේ හැඩයි.' },
+        { id: 'q15', unit: 'u05', label: '05. ප්‍රවේණිය හා අණුක ජීව විද්‍යාව', q: 'RNA වල දක්නට ලැබෙන භෂ්මය කුමක්ද?', opts: ['යුරැසිල් (U)', 'තයිමින් (T)', 'කැල්සියම්', 'යකඩ'], ans: 0, exp: 'DNA වල T තිබුණට RNA වල තියෙන්නේ U.' },
+
+        // Unit 06
+        { id: 'q16', unit: 'u06', label: '06. පරිසර විද්‍යාව', q: 'පරිසර පද්ධතියක "නිෂ්පාදකයන්" ලෙස හඳුන්වන්නේ කවුද?', opts: ['හරිත ශාක', 'සිංහයන්', 'කුරුල්ලන්', 'මසුන්'], ans: 0, exp: 'හරිත ශාක තමන්ටත් අනිත් අයටත් ආහාර හදනවා.' },
+        { id: 'q17', unit: 'u06', label: '06. පරිසර විද්‍යාව', q: 'මිය ගිය දේ කුණු කර පසට එකතු කරන්නේ කවුද?', opts: ['වියෝජකයන්', 'ප්‍රාථමික පාරිභෝගිකයන්', 'වලාකුළු', 'ගල්'], ans: 0, exp: 'දිලීර සහ බැක්ටීරියා වැනි වියෝජකයන් පස පෝෂණය කරනවා.' },
+        { id: 'q18', unit: 'u06', label: '06. පරිසර විද්‍යාව', q: 'ශ්‍රී ලංකාවේ තෙත් කලාපීය වැසි වනාන්තරයකට උදාහරණයක් කුමක්ද?', opts: ['සිංහරාජය', 'යාල', 'මන්නාරම', 'හම්බන්තොට'], ans: 0, exp: 'සිංහරාජය අපේ රටේ ප්‍රසිද්ධ වැසි වනාන්තරයක්.' },
+
+        // Unit 07
+        { id: 'q19', unit: 'u07', label: '07. ක්ෂුද්‍ර ජීව විද්‍යාව හා ව්‍යවහාරික ජීව විද්‍යාව', q: 'කිරි මුදවලා යෝගට් හදන්න උදව් වෙන්නේ කුමක්ද?', opts: ['බැක්ටීරියා', 'වෛරස', 'ප්ලාස්ටික්', 'ලුණු'], ans: 0, exp: 'හිතකර බැක්ටීරියා කිරි යෝගට් බවට හරවනවා.' },
+        { id: 'q20', unit: 'u07', label: '07. ක්ෂුද්‍ර ජීව විද්‍යාව හා ව්‍යවහාරික ජීව විද්‍යාව', q: 'පාන් පිපෙන්න උදව් වන දිලීරය කුමක්ද?', opts: ['යීස්ට් (Yeast)', 'මෂ්රූම්', 'පාසි', 'ඇල්ගී'], ans: 0, exp: 'යීස්ට් හැදෙන වායුව නිසා පාන් පිපෙනවා.' },
+        { id: 'q21', unit: 'u07', label: '07. ක්ෂුද්‍ර ජීව විද්‍යාව හා ව්‍යවහාරික ජීව විද්‍යාව', q: 'බැක්ටීරියා රෝගවලට දෙන ඖෂධ වර්ගය කුමක්ද?', opts: ['ප්‍රතිජීවක (Antibiotics)', 'විටමින්', 'කැල්සියම්', 'සේලයින්'], ans: 0, exp: 'ප්‍රතිජීවක බැක්ටීරියා මර්දනය කරනවා.' },
+
+        // Unit 08
+        { id: 'q22', unit: 'u08', label: '08. ජෛව තාක්ෂණය', q: 'DNA කුඩා ප්‍රමාණයක් ඉක්මනින් පිටපත් කර ගන්නා ක්‍රමය කුමක්ද?', opts: ['PCR', 'වාෂ්පීකරණය', 'පෙරීම', 'තැම්බීම'], ans: 0, exp: 'PCR මගින් DNA ඉක්මනින් ගුණ කර ගන්න පුළුවන්.' },
+        { id: 'q23', unit: 'u08', label: '08. ජෛව තාක්ෂණය', q: 'පටක රෝපණයෙන් (Tissue culture) ලැබෙන ප්‍රධාන වාසියක් කුමක්ද?', opts: ['නිරෝගී පැළ රැසක් ඉක්මනින් හැදීම', 'වතුර නැතුව වැවීම', 'මල් නොහැදීම', 'බර වැඩි වීම'], ans: 0, exp: 'පටක රෝපණයෙන් එකම ගුණ ඇති නිරෝගී පැළ ගොඩක් හදන්න පුළුවන්.' },
+        { id: 'q24', unit: 'u08', label: '08. ජෛව තාක්ෂණය', q: 'දියවැඩියා රෝගීන්ට භාවිත කරන ඉන්සියුලින් අද බහුලව හදන්නේ කොහොමද?', opts: ['ජෛව තාක්ෂණයෙන්', 'ගස් කපලා', 'වැලිවලින්', 'ලුණුවලින්'], ans: 0, exp: 'ජාන තාක්ෂණයෙන් පිරිසිදු ඉන්සියුලින් හදනවා.' },
+
+        // Unit 09
+        { id: 'q25', unit: 'u09', label: '09. ජීවීන්ගේ පරිණාමය', q: 'පරිසරයට ගැළපෙන ජීවීන් වැඩිපුර ජීවත් වී පැටවුන් බෝ කිරීම හඳුන්වන්නේ?', opts: ['ස්වාභාවික වරණය', 'කෘත්‍රිම වර්ෂාව', 'ගුරුත්වාකර්ෂණය', 'චුම්බකත්වය'], ans: 0, exp: 'ස්වාභාවික වරණය නිසා ජීවීන් කාලයත් සමඟ වෙනස් වෙනවා.' },
+        { id: 'q26', unit: 'u09', label: '09. ජීවීන්ගේ පරිණාමය', q: 'පැරණි ජීවීන්ගේ ගල් වූ සලකුණු හඳුන්වන්නේ කුමක්ද?', opts: ['පොසිල', 'ස්ඵටික', 'කබොල', 'පස්'], ans: 0, exp: 'පොසිල මගින් ඉතිහාසයේ ජීවීන් ගැන දැනගන්න පුළුවන්.' },
+        { id: 'q27', unit: 'u09', label: '09. ජීවීන්ගේ පරිණාමය', q: 'ස්වාභාවික වරණය ගැන ප්‍රසිද්ධ විද්‍යාඥයා කවුද?', opts: ['චාල්ස් ඩාවින්', 'නිව්ටන්', 'අයින්ස්ටයින්', 'ගැලීලියෝ'], ans: 0, exp: 'චාල්ස් ඩාවින් තමයි ස්වාභාවික වරණය ලෝකයට කිව්වේ.' },
+
+        // Unit 10
+        { id: 'q28', unit: 'u10', label: '10. ප්‍රායෝගික හා සංස්ලේෂණ', q: 'සෛල කුඩාවට බලන්න භාවිත කරන උපකරණය කුමක්ද?', opts: ['අන්වීක්ෂය', 'උෂ්ණත්වමානය', 'තරාදිය', 'මාලිමාව'], ans: 0, exp: 'අන්වීක්ෂයෙන් ඇසට නොපෙනෙන සෛල පැහැදිලිව බලන්න පුළුවන්.' },
+        { id: 'q29', unit: 'u10', label: '10. ප්‍රායෝගික හා සංස්ලේෂණ', q: 'පිෂ්ඨය (Starch) හඳුනා ගන්න භාවිත කරන ද්‍රාවණය කුමක්ද?', opts: ['අයඩින් ද්‍රාවණය', 'ලුණු වතුර', 'විනාකිරි', 'තෙල්'], ans: 0, exp: 'අයඩින් වැටුණම පිෂ්ඨය තද නිල්/කළු පාටට හැරෙනවා.' },
+        { id: 'q30', unit: 'u10', label: '10. ප්‍රායෝගික හා සංස්ලේෂණ', q: 'කොළවල වර්ණ වෙන් කර බලන්න පහසු ක්‍රමය කුමක්ද?', opts: ['වර්ණලේඛනය (Chromatography)', 'පෙරීම', 'සිසිල් කිරීම', 'කැපීම'], ans: 0, exp: 'වර්ණලේඛනයෙන් කොළවල තියෙන වර්ණ වෙන් කරලා බලන්න පුළුවන්.' }
+      ];
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function defaultState() {
+        return {
+          score: 0,
+          streak: 0,
+          mastered: [],
+          mistakes: [],
+          shuffle: false,
+          autoNext: false
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const p = JSON.parse(raw);
+          const validIds = new Set(QUESTIONS.map((q) => q.id));
+          const mastered = Array.isArray(p.mastered)
+            ? p.mastered.filter((id) => validIds.has(id))
+            : [];
+          const mistakes = Array.isArray(p.mistakes)
+            ? p.mistakes.filter((m) => m && validIds.has(m.id))
+            : [];
+          return {
+            score: Number.isFinite(Number(p.score)) ? Math.max(0, Number(p.score)) : 0,
+            streak: Number.isFinite(Number(p.streak)) ? Math.max(0, Number(p.streak)) : 0,
+            mastered,
+            mistakes,
+            shuffle: Boolean(p.shuffle),
+            autoNext: Boolean(p.autoNext)
+          };
+        } catch {
+          return defaultState();
+        }
+      }
+
+      let state = loadState();
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {}
+      }
+
+      let activeUnit = 'all';
+      let mistakesOnly = false;
+      let queue = [];
+      let index = 0;
+      let locked = false;
+      let autoTimer = null;
+
+      // Gentle petal burst particles
+      const canvas = document.getElementById('petalsCanvas');
+      const ctx = canvas.getContext('2d');
+      let petals = [];
+      let bursts = [];
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function initPetals() {
+        petals = Array.from({ length: 24 }, () => ({
+          x: Math.random() * window.innerWidth,
+          y: Math.random() * window.innerHeight,
+          r: 3 + Math.random() * 4,
+          vx: -8 - Math.random() * 12,
+          vy: 14 + Math.random() * 18,
+          rot: Math.random() * Math.PI * 2
+        }));
+      }
+
+      function spawnLoveBurst() {
+        const cx = window.innerWidth * 0.5;
+        const cy = window.innerHeight * 0.45;
+        for (let i = 0; i < 28; i++) {
+          const angle = (Math.PI * 2 * i) / 28 + (Math.random() - 0.5) * 0.25;
+          const speed = 90 + Math.random() * 180;
+          bursts.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 40,
+            life: 1,
+            size: 5 + Math.random() * 5,
+            isHeart: i % 3 === 0
+          });
+        }
+      }
+
+      let lastTime = 0;
+      function loop(ts) {
+        if (!lastTime) lastTime = ts;
+        const dt = Math.min(0.05, (ts - lastTime) / 1000);
+        lastTime = ts;
+
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        for (const p of petals) {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += dt * 1.2;
+          if (p.x < -20) p.x = w + 20;
+          if (p.y > h + 20) p.y = -20;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = 'rgba(255, 194, 218, 0.34)';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.r * 1.4, p.r * 0.72, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        for (let i = bursts.length - 1; i >= 0; i--) {
+          const b = bursts[i];
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          b.vy += 220 * dt;
+          b.life -= dt * 1.05;
+          if (b.life <= 0) {
+            bursts.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, b.life);
+          ctx.fillStyle = b.isHeart ? '#ff5c98' : '#ffc2da';
+          ctx.font = `${Math.round(b.size * 3)}px sans-serif`;
+          ctx.fillText(b.isHeart ? '💕' : '🌸', b.x, b.y);
+          ctx.restore();
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function buildQueue() {
+        clearTimeout(autoTimer);
+        let list = QUESTIONS.slice();
+        if (mistakesOnly) {
+          const ids = new Set(state.mistakes.map((m) => m.id));
+          list = list.filter((q) => ids.has(q.id));
+          if (!list.length) {
+            mistakesOnly = false;
+            list = QUESTIONS.slice();
+          }
+        } else if (activeUnit !== 'all') {
+          list = list.filter((q) => q.unit === activeUnit);
+        }
+        if (state.shuffle) list = shuffleArray(list);
+        queue = list;
+        index = 0;
+        renderChips();
+        renderQuestion();
+      }
+
+      function renderChips() {
+        const wrap = document.getElementById('unitChips');
+        wrap.innerHTML = '';
+        for (const u of UNITS) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'unit-chip' + (!mistakesOnly && activeUnit === u.id ? ' active' : '');
+          btn.textContent = u.name;
+          btn.addEventListener('click', () => {
+            mistakesOnly = false;
+            activeUnit = u.id;
+            buildQueue();
+          });
+          wrap.appendChild(btn);
+        }
+
+        document.getElementById('allModeBtn').className = !mistakesOnly ? 'btn-pink' : '';
+        document.getElementById('mistakesModeBtn').className = mistakesOnly ? 'btn-pink' : '';
+      }
+
+      function updateStats() {
+        document.getElementById('scoreVal').textContent = String(state.score);
+        document.getElementById('streakVal').textContent = String(state.streak);
+        document.getElementById('masteredVal').textContent = `${state.mastered.length}/${QUESTIONS.length}`;
+        document.getElementById('posVal').textContent = `${Math.min(index + 1, queue.length)}/${queue.length}`;
+        document.getElementById('mistakesCount').textContent = String(state.mistakes.length);
+      }
+
+      function renderQuestion() {
+        locked = false;
+        const q = queue[index] || QUESTIONS[0];
+        document.getElementById('unitBadge').textContent = q.label;
+        document.getElementById('statusBadge').textContent = mistakesOnly ? 'වැරදි පුහුණුව' : 'MCQ';
+        document.getElementById('questionText').textContent = q.q;
+
+        const fb = document.getElementById('feedbackBox');
+        const banner = document.getElementById('loveBanner');
+        fb.className = 'feedback';
+        banner.style.display = 'none';
+
+        const box = document.getElementById('optionsBox');
+        box.innerHTML = '';
+
+        const letters = ['A', 'B', 'C', 'D'];
+        q.opts.forEach((optText, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'opt';
+          const letterSpan = document.createElement('span');
+          letterSpan.className = 'letter';
+          letterSpan.textContent = letters[i];
+          const textSpan = document.createElement('span');
+          textSpan.textContent = optText;
+          btn.appendChild(letterSpan);
+          btn.appendChild(textSpan);
+          btn.addEventListener('click', () => pickOption(i));
+          box.appendChild(btn);
+        });
+
+        updateStats();
+      }
+
+      function pickOption(chosen) {
+        if (locked) return;
+        locked = true;
+
+        const q = queue[index];
+        const buttons = Array.from(document.querySelectorAll('#optionsBox .opt'));
+        buttons.forEach((b) => (b.disabled = true));
+
+        const fb = document.getElementById('feedbackBox');
+        const banner = document.getElementById('loveBanner');
+        const expText = document.getElementById('expText');
+        fb.classList.add('show');
+
+        if (chosen === q.ans) {
+          buttons[chosen].classList.add('right');
+          fb.classList.add('right-fb');
+          banner.style.display = 'block';
+          state.streak += 1;
+          state.score += 10;
+          if (!state.mastered.includes(q.id)) state.mastered.push(q.id);
+          state.mistakes = state.mistakes.filter((m) => m.id !== q.id);
+          expText.textContent = `හරියි මැණික! ${q.exp}`;
+          spawnLoveBurst();
+
+          if (state.autoNext) {
+            autoTimer = setTimeout(() => {
+              if (locked) nextQuestion();
+            }, 1700);
+          }
+        } else {
+          buttons[chosen].classList.add('wrong');
+          buttons[q.ans].classList.add('right');
+          banner.style.display = 'none';
+          state.streak = 0;
+          expText.textContent = `අවුලක් නෑ මැණික — හරි උත්තරය "${q.opts[q.ans]}". ${q.exp}`;
+
+          state.mistakes = state.mistakes.filter((m) => m.id !== q.id);
+          state.mistakes.unshift({
+            id: q.id,
+            label: q.label,
+            q: q.q,
+            correct: q.opts[q.ans],
+            exp: q.exp
+          });
+        }
+
+        saveState();
+        updateStats();
+      }
+
+      function nextQuestion() {
+        clearTimeout(autoTimer);
+        if (index < queue.length - 1) {
+          index += 1;
+        } else {
+          index = 0;
+        }
+        renderQuestion();
+      }
+
+      function renderMistakesModal() {
+        const list = document.getElementById('mistakesList');
+        if (!state.mistakes.length) {
+          list.innerHTML = '<div class="note-box">දැනට වැරදුණු ප්‍රශ්න නැහැ. ගොඩක් හොඳයි මැණික! 💕</div>';
+        } else {
+          list.innerHTML = state.mistakes.map((m) => `
+            <div class="note-box">
+              <div style="font-size:12px;color:#ffb3cf;font-weight:700;">${escapeHtml(m.label)}</div>
+              <div style="font-weight:700;margin:4px 0;">${escapeHtml(m.q)}</div>
+              <div style="color:#86efac;font-size:13px;">හරි උත්තරය: ${escapeHtml(m.correct)}</div>
+              <div style="font-size:13px;margin-top:3px;">${escapeHtml(m.exp)}</div>
+            </div>
+          `).join('');
+        }
+        document.getElementById('mistakesModal').classList.remove('hidden');
+      }
+
+      function wireEvents() {
+        document.getElementById('nextBtn').addEventListener('click', nextQuestion);
+        document.getElementById('allModeBtn').addEventListener('click', () => {
+          mistakesOnly = false;
+          buildQueue();
+        });
+        document.getElementById('mistakesModeBtn').addEventListener('click', () => {
+          mistakesOnly = true;
+          buildQueue();
+        });
+
+        const shuffleChk = document.getElementById('shuffleChk');
+        const autoChk = document.getElementById('autoChk');
+        shuffleChk.checked = state.shuffle;
+        autoChk.checked = state.autoNext;
+
+        shuffleChk.addEventListener('change', () => {
+          state.shuffle = shuffleChk.checked;
+          saveState();
+          buildQueue();
+        });
+        autoChk.addEventListener('change', () => {
+          state.autoNext = autoChk.checked;
+          saveState();
+        });
+
+        const loveModal = document.getElementById('loveModal');
+        const mistakesModal = document.getElementById('mistakesModal');
+
+        document.getElementById('loveNoteBtn').addEventListener('click', () => {
+          loveModal.classList.remove('hidden');
+        });
+        document.getElementById('closeLoveModal').addEventListener('click', () => {
+          loveModal.classList.add('hidden');
+        });
+        loveModal.addEventListener('click', (e) => {
+          if (e.target === loveModal) loveModal.classList.add('hidden');
+        });
+
+        document.getElementById('mistakesBtn').addEventListener('click', renderMistakesModal);
+        document.getElementById('closeMistakesModal').addEventListener('click', () => {
+          mistakesModal.classList.add('hidden');
+        });
+        mistakesModal.addEventListener('click', (e) => {
+          if (e.target === mistakesModal) mistakesModal.classList.add('hidden');
+        });
+        document.getElementById('practiceMistakesNow').addEventListener('click', () => {
+          mistakesModal.classList.add('hidden');
+          mistakesOnly = true;
+          buildQueue();
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+          clearTimeout(autoTimer);
+          state = defaultState();
+          saveState();
+          shuffleChk.checked = false;
+          autoChk.checked = false;
+          mistakesOnly = false;
+          activeUnit = 'all';
+          buildQueue();
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            loveModal.classList.add('hidden');
+            mistakesModal.classList.add('hidden');
+          }
+        });
+      }
+
+      function boot() {
+        try {
+          resizeCanvas();
+          initPetals();
+          window.addEventListener('resize', resizeCanvas);
+          wireEvents();
+          buildQueue();
+          requestAnimationFrame(loop);
+        } catch (err) {
+          console.error(err);
+          const el = document.getElementById('questionText');
+          if (el) el.textContent = 'ප්‍රශ්න පූරණය කිරීමේදී දෝෂයක් ඇති වුණා. Refresh කරන්න.';
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+      } else {
+        boot();
+      }
+    })();
+  </script>
+</body>
+</html>
